@@ -15,3 +15,14 @@ __pycache__/
 .env
 secrets.h
 config.local.h
+
+# Vim temporary files
+.*.un~
+*~
+
+# Compiled programs
+tcp_server
+tcp_client
+udp_server
+udp_client
+tcp_server_multi
