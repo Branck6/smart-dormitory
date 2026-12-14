@@ -1,0 +1,17 @@
+*.o
+*.out
+*.exe
+*.elf
+*.bin
+*.hex
+*.map
+*.log
+*.tmp
+core
+build/
+.vscode/
+.idea/
+__pycache__/
+.env
+secrets.h
+config.local.h
