@@ -1,3 +1,5 @@
+
+# Object and build files
 *.o
 *.out
 *.exe
@@ -9,6 +11,8 @@
 *.tmp
 core
 build/
+
+# IDE and environment
 .vscode/
 .idea/
 __pycache__/
@@ -21,8 +25,17 @@ config.local.h
 *~
 
 # Compiled programs
-tcp_server
-tcp_client
-udp_server
-udp_client
-tcp_server_multi
+client/smart_client
+client/tcp_client
+client/udp_client
+src/server/tcp_server
+src/server/tcp_server_multi
+src/server/udp_server
+src/database/db_init
+src/database/db_test
+src/database/db_query
+src/database/db_query_latest
+db_init
+db_test
+db_query
+db_query_latest

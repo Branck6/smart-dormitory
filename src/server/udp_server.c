@@ -1,10 +1,11 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
+
+#include "../database/db.h"
 
 #define UDP_PORT 8889
 #define TCP_PORT 8888
@@ -71,88 +72,117 @@ int main(void)
 
 			    char buffer[BUFFER_SIZE];
 
-			        sockfd = socket(AF_INET, SOCK_DGRAM, 0);
+			        /* 初始化数据库 */
+			        if (db_init() != 0) {
+					        printf("数据库初始化失败！\n");
+						        return 1;
+							    }
 
-				    if (sockfd < 0) {
-					            perror("UDP socket");
-						            return 1;
-							        }
+				    /* 创建 UDP Socket */
+				    sockfd = socket(AF_INET, SOCK_DGRAM, 0);
 
-				        memset(&server_addr, 0, sizeof(server_addr));
+				        if (sockfd < 0) {
+						        perror("UDP socket");
+							        db_close();
+								        return 1;
+									    }
 
-					    server_addr.sin_family = AF_INET;
-					        server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
-						    server_addr.sin_port = htons(UDP_PORT);
+					    memset(&server_addr, 0, sizeof(server_addr));
 
-						        if (bind(sockfd, (struct sockaddr *)&server_addr,
-										             sizeof(server_addr)) < 0) {
-								        perror("UDP bind");
-									        close(sockfd);
-										        return 1;
-											    }
+					        server_addr.sin_family = AF_INET;
+						    server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
+						        server_addr.sin_port = htons(UDP_PORT);
 
-							    printf("=================================\n");
-							        printf("智慧宿舍 UDP 服务器启动成功！\n");
-								    printf("监听端口：%d\n", UDP_PORT);
-								        printf("温湿度转发功能：已启用\n");
-									    printf("等待设备上报数据...\n");
-									        printf("=================================\n");
+							    /* 绑定 UDP 端口 */
+							    if (bind(sockfd, (struct sockaddr *)&server_addr,
+										                 sizeof(server_addr)) < 0) {
+								            perror("UDP bind");
+									            close(sockfd);
+										            db_close();
+											            return 1;
+												        }
 
-										    while (1) {
-											            client_len = sizeof(client_addr);
-												            memset(buffer, 0, sizeof(buffer));
+							        printf("=================================\n");
+								    printf("智慧宿舍 UDP 服务器启动成功！\n");
+								        printf("监听端口：%d\n", UDP_PORT);
+									    printf("数据库存储功能：已启用\n");
+									        printf("TCP 转发功能：已启用\n");
+										    printf("等待设备上报数据...\n");
+										        printf("=================================\n");
 
-													            int n = recvfrom(
-																                sockfd,
-																		            buffer,
-																			                sizeof(buffer) - 1,
-																					            0,
-																						                (struct sockaddr *)&client_addr,
-																								            &client_len
-																									            );
+											    while (1) {
 
-														            if (n < 0) {
-																                perror("recvfrom");
-																		            continue;
-																			            }
+												            client_len = sizeof(client_addr);
+													            memset(buffer, 0, sizeof(buffer));
 
-															            buffer[n] = '\0';
+														            int n = recvfrom(
+																	                sockfd,
+																			            buffer,
+																				                sizeof(buffer) - 1,
+																						            0,
+																							                (struct sockaddr *)&client_addr,
+																									            &client_len
+																										            );
 
-																            printf("\n收到设备上报：\n");
-																	            printf("设备地址：%s\n",
-																				                   inet_ntoa(client_addr.sin_addr));
-																		            printf("设备数据：%s\n", buffer);
+															            if (n < 0) {
+																	                perror("recvfrom");
+																			            continue;
+																				            }
 
-																			            int room;
-																				            float temp;
-																					            float humidity;
-																						            char extra;
+																            buffer[n] = '\0';
 
-																							            if (sscanf(buffer,
-																											                       "ROOM=%d,TEMP=%f,HUMIDITY=%f%c",
-																													                          &room, &temp, &humidity, &extra) != 3) {
-																									                printf("数据格式错误，忽略本次上报。\n");
-																											            continue;
-																												            }
+																	            printf("\n收到设备上报：\n");
 
-																								            if (room <= 0 || temp < -40 || temp > 80 ||
-																											                humidity < 0 || humidity > 100) {
-																										                printf("环境数据超出有效范围，忽略本次上报。\n");
+																		            printf("设备地址：%s\n",
+																					                   inet_ntoa(client_addr.sin_addr));
+
+																			            printf("设备数据：%s\n", buffer);
+
+																				            int room;
+																					            float temp;
+																						            float humidity;
+																							            char extra;
+
+																								            /* 解析设备数据 */
+																								            if (sscanf(buffer,
+																												                       "ROOM=%d,TEMP=%f,HUMIDITY=%f%c",
+																														                          &room, &temp, &humidity, &extra) != 3) {
+
+																										                printf("数据格式错误，忽略本次上报。\n");
 																												            continue;
 																													            }
 
-																									            printf("宿舍编号：%d\n", room);
-																										            printf("温度：%.1f\n", temp);
-																											            printf("湿度：%.1f\n", humidity);
+																									            /* 检查数据范围 */
+																									            if (room <= 0 ||
+																												                temp < -40 || temp > 80 ||
+																														            humidity < 0 || humidity > 100) {
 
-																												            if (forward_to_tcp(temp, humidity) == 0) {
-																														                printf("环境数据已转发给 TCP 服务器。\n");
-																																        } else {
-																																		            printf("环境数据转发失败，请检查 TCP 服务器。\n");
-																																			            }
-																													        }
+																											                printf("环境数据超出有效范围，忽略本次上报。\n");
+																													            continue;
+																														            }
 
-										        close(sockfd);
-											    return 0;
+																										            printf("宿舍编号：%d\n", room);
+																											            printf("温度：%.1f\n", temp);
+																												            printf("湿度：%.1f\n", humidity);
+
+																													            /* 保存到数据库 */
+																													            if (db_save_environment(room, temp, humidity) != 0) {
+																															                printf("环境数据保存失败！\n");
+																																	        } else {
+																																			            printf("环境数据已保存到数据库！\n");
+																																				            }
+
+																														            /* 转发给 TCP 服务器 */
+																														            if (forward_to_tcp(temp, humidity) == 0) {
+																																                printf("环境数据已转发给 TCP 服务器。\n");
+																																		        } else {
+																																				            printf("环境数据转发失败，请检查 TCP 服务器。\n");
+																																					            }
+																															        }
+
+											        close(sockfd);
+												    db_close();
+
+												        return 0;
 }
 
