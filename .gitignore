@@ -39,3 +39,11 @@ db_init
 db_test
 db_query
 db_query_latest
+[2~# Local backup files
+*.bak
+*.bak2
+*.before_db
+
+# Root-level compiled program
+# /udp_server
+/udp_server
