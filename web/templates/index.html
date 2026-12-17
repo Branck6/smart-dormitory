@@ -249,11 +249,40 @@ function drawChart(canvasId, values, lineColor, unit) {
     ctx.fillText('最新', width - right, height - 8);
 }
 
-function controlLight(action) {
+async function controlLight(action) {
+    const status = document.getElementById('lightStatus');
     const message = document.getElementById('lightMessage');
-    message.textContent = action === 'on'
-        ? '已收到开灯操作，硬件控制接口尚未连接。'
-        : '已收到关灯操作，硬件控制接口尚未连接。';
+    const buttons = document.querySelectorAll('.control-buttons button');
+
+    buttons.forEach(button => button.disabled = true);
+    status.textContent = '当前状态：正在连接硬件...';
+    message.textContent = '正在发送控制指令...';
+
+    try {
+        const response = await fetch('/api/light', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({action: action})
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || '硬件控制失败');
+        }
+
+        status.textContent = action === 'on'
+            ? '当前状态：LED 已开启'
+            : '当前状态：LED 已关闭';
+
+        message.textContent = result.message + '（ESP8266 已确认）';
+
+    } catch (error) {
+        status.textContent = '当前状态：硬件连接失败';
+        message.textContent = '操作失败：' + error.message;
+    } finally {
+        buttons.forEach(button => button.disabled = false);
+    }
 }
 
 async function refreshData() {
