@@ -1,64 +1,213 @@
-# 智慧宿舍管理系统
+# 基于 ESP8266 的智慧宿舍环境监测与设备控制系统
 
 ## 1. 项目简介
 
-本项目基于 Linux 网络编程，采用 C 语言开发，使用 Socket 网络通信技术和 SQLite 数据库，实现智慧宿舍环境数据采集、设备状态控制及历史数据管理。
+本项目设计并实现了一套基于 ESP8266 的智慧宿舍环境监测与设备控制系统。
 
-系统采用 TCP 和 UDP 两种通信协议，实现客户端与 Linux 服务器之间的数据交互，并通过 SQLite 数据库存储宿舍温湿度信息。
+系统以 ESP8266 为硬件控制核心，使用 DHT11 温湿度传感器采集宿舍环境数据，通过 Wi-Fi 和 UDP 协议将数据发送至 Linux 服务器。服务器使用 C 语言处理网络通信，并将环境数据存入 SQLite 数据库。用户可以通过 Flask Web 平台，在浏览器中查看实时温湿度、历史数据和统计信息，并进行设备远程控制。
 
-项目运行环境为 CentOS 7，主要使用 GCC 编译器进行程序编译。
+项目主要涉及嵌入式开发、Linux 网络编程、TCP/UDP 通信、数据库应用、Web 开发和 Git 版本管理。
 
-## 2. 项目功能
+## 2. 系统总体架构
 
-### 2.1 TCP 通信功能
-- TCP 客户端与服务器通信。
-- 多客户端并发连接处理。
-- 宿舍灯光开启与关闭指令。
-- 宿舍风扇开启与关闭指令。
-- 设备状态查询。
-- 温湿度数据更新及状态反馈。
+系统由以下部分组成：
 
-### 2.2 UDP 通信功能
-- UDP 客户端上传宿舍环境数据。
-- 服务器接收并解析温湿度数据。
+1. 数据采集层：ESP8266、DHT11 温湿度传感器。
+2. 网络通信层：Wi-Fi、TCP Socket、UDP Socket。
+3. 服务器处理层：CentOS 7、C 语言服务器程序。
+4. 数据存储层：SQLite 数据库。
+5. Web 应用层：Flask、HTML、CSS、JavaScript。
+6. 设备控制层：ESP8266 GPIO、LED、继电器控制接口。
+
+### 2.1 数据采集与监测流程
+
+DHT11 采集温度和湿度
+        ↓
+ESP8266 读取传感器数据
+        ↓
+Wi-Fi + UDP（8889）
+        ↓
+CentOS UDP 服务器
+        ↓
+数据解析与合法性检查
+        ↓
+SQLite 数据库存储
+        ↓
+Flask Web 平台读取数据
+        ↓
+浏览器显示实时数据、历史记录和统计信息
+
+### 2.2 设备控制流程
+
+浏览器发送控制请求
+        ↓
+Flask 接收 HTTP 请求
+        ↓
+TCP 连接 ESP8266（8890）
+        ↓
+ESP8266 解析控制指令
+        ↓
+GPIO 控制 LED 或继电器接口
+
+## 3. 项目功能
+
+### 3.1 温湿度采集
+
+- 使用 DHT11 传感器采集温度和湿度。
+- ESP8266 读取传感器数据。
+- 通过 Wi-Fi 实现无线数据传输。
+- 使用 UDP 协议向 Linux 服务器上报环境数据。
+
+### 3.2 TCP 网络通信
+
+- 实现 TCP 客户端与服务器通信。
+- 实现多客户端并发连接处理。
+- 实现灯光和风扇控制指令处理。
+- 实现设备状态查询。
+- 实现环境数据更新和状态反馈。
+
+### 3.3 UDP 数据通信
+
+- UDP 客户端上传环境数据。
+- UDP 服务器接收和解析数据。
 - 对宿舍编号、温度和湿度进行合法性检查。
-- 将环境数据保存到 SQLite 数据库。
-- 将环境数据转发给 TCP 服务器。
+- 将环境数据保存至 SQLite。
+- 实现环境数据与 TCP 服务之间的数据联动。
 
-### 2.3 SQLite 数据库功能
-- 创建环境数据表。
+### 3.4 SQLite 数据管理
+
+- 初始化环境数据表。
 - 保存宿舍温湿度历史记录。
 - 查询全部环境历史记录。
-- 根据宿舍编号查询最新环境数据。
+- 查询指定宿舍最新环境数据。
 
-### 2.4 统一客户端功能
+### 3.5 Flask Web 监测平台
 
-统一客户端提供以下菜单：
+- 浏览器访问智慧宿舍监测页面。
+- 实时显示温度和湿度。
+- 查询历史环境数据。
+- 显示温湿度历史曲线。
+- 提供环境数据统计功能。
+- 提供网页 LED 远程控制。
+- 提供网页风扇控制软件接口。
 
-| 编号 | 功能 |
+### 3.6 ESP8266 设备控制
+
+- 通过 TCP 8890 接收设备控制指令。
+- 使用 GPIO 控制 LED。
+- 提供继电器控制接口。
+- 支持风扇开启和关闭指令。
+
+**硬件验收说明：** LED 网页控制功能已经完成。风扇控制的软件接口已经实现，但继电器供电和风扇实际负载尚未完成物理验收，因此不能将风扇实际运行描述为已经完成。
+
+## 4. 开发环境与技术
+
+| 项目 | 使用技术 |
 |---|---|
-| 1 | 开启宿舍灯光 |
-| 2 | 关闭宿舍灯光 |
-| 3 | 开启宿舍风扇 |
-| 4 | 关闭宿舍风扇 |
-| 5 | 查询设备状态 |
-| 6 | 上传温湿度数据 |
-| 7 | 查询全部环境历史记录 |
-| 8 | 查询指定宿舍最新环境数据 |
-| 0 | 退出客户端 |
+| 服务器操作系统 | CentOS 7 |
+| 硬件控制器 | ESP8266 |
+| 温湿度传感器 | DHT11 |
+| 编程语言 | C、Python、Arduino |
+| 网络通信 | TCP、UDP、Wi-Fi |
+| 数据库 | SQLite 3 |
+| Web 框架 | Flask |
+| 前端技术 | HTML、CSS、JavaScript |
+| 编译工具 | GCC |
+| 硬件开发工具 | Arduino IDE |
+| 版本管理 | Git |
+| 虚拟化环境 | VMware |
 
-## 3. 开发环境
+## 5. 硬件接线说明
 
-- 操作系统：CentOS 7
-- 编程语言：C
-- 编译器：GCC
-- 网络通信：TCP Socket、UDP Socket
-- 数据库：SQLite 3
-- 版本管理：Git
-- 开发工具：Vim
-- 虚拟机网络：VMware NAT（VMnet8）
+### 5.1 DHT11 温湿度传感器
 
-## 4. 项目目录结构
+| DHT11 接口 | ESP8266 接口 |
+|---|---|
+| DATA | D2（GPIO4） |
+| VCC | 按模块要求接电源 |
+| GND | GND |
+
+### 5.2 LED 控制
+
+| 功能 | ESP8266 引脚 |
+|---|---|
+| LED 控制 | D5（GPIO14） |
+
+### 5.3 风扇继电器控制接口
+
+| 功能 | ESP8266 引脚 |
+|---|---|
+| 继电器 IN1 | D6（GPIO12） |
+| 继电器 GND | GND |
+
+当前继电器模块安装有 JD-VCC 与 VCC 跳帽。风扇负载尚未连接，暂无独立 5V 电源，暂不进行风扇实际负载测试。
+
+硬件接线的详细记录见：
+
+`docs/hardware/风扇硬件接线记录.md`
+
+## 6. 网络通信配置
+
+当前开发环境中使用的 IPv4 地址如下：
+
+| 设备 | IPv4 地址 | 作用 |
+|---|---|---|
+| CentOS Linux 服务器 | 10.139.200.49 | 接收数据、数据库和 Web 服务 |
+| ESP8266 | 10.139.200.202 | 环境数据采集和设备控制 |
+
+以上 IP 为当前测试环境配置。更换网络环境后，需要根据实际地址修改对应程序配置。
+
+### 6.1 通信端口
+
+| 端口 | 协议 | 功能 |
+|---|---|---|
+| 8888 | TCP | C 语言 TCP 通信服务 |
+| 8889 | UDP | ESP8266 环境数据上报 |
+| 8890 | TCP | Flask 与 ESP8266 设备控制 |
+| 5000 | HTTP | Flask Web 监测平台 |
+
+### 6.2 UDP 环境数据格式
+
+数据示例：
+
+ROOM=101,TEMP=26.5,HUMIDITY=60
+
+字段说明：
+
+- ROOM：宿舍编号。
+- TEMP：温度。
+- HUMIDITY：湿度。
+
+### 6.3 TCP 设备控制指令
+
+| 指令 | 功能 |
+|---|---|
+| LIGHT_ON | 开灯 |
+| LIGHT_OFF | 关灯 |
+| FAN_ON | 开启风扇控制接口 |
+| FAN_OFF | 关闭风扇控制接口 |
+| GET_STATUS | 查询设备状态 |
+
+每条控制指令以换行符结束。
+
+## 7. Web 接口说明
+
+Flask 服务提供以下主要接口：
+
+| 接口 | 请求方式 | 功能 |
+|---|---|---|
+| `/` | GET | Web 首页 |
+| `/api/latest` | GET | 获取最新环境数据 |
+| `/api/history` | GET | 查询历史环境数据 |
+| `/api/statistics` | GET | 获取环境数据统计 |
+| `/api/light` | POST | 灯光控制 |
+| `/api/fan` | POST | 风扇控制接口 |
+
+Web 服务默认监听：
+
+`http://服务器IP:5000`
+
+## 8. 项目目录结构
 
 ```text
 smart-dormitory/
@@ -68,16 +217,22 @@ smart-dormitory/
 │   └── udp_client.c
 │
 ├── database/
-│   └── dormitory.db
+│   └── .gitkeep
 │
 ├── docs/
+│   ├── hardware/
+│   │   └── 风扇硬件接线记录.md
 │   ├── 实验进度记录.md
 │   └── 通信协议设计.md
+│
+├── esp8266/
+│   ├── smart_dormitory.ino
+│   ├── secrets.example.h
+│   └── secrets.h（本地配置，不提交）
 │
 ├── src/
 │   ├── common/
 │   │   └── protocol.h
-│   │
 │   ├── database/
 │   │   ├── db.c
 │   │   ├── db.h
@@ -85,226 +240,79 @@ smart-dormitory/
 │   │   ├── db_test.c
 │   │   ├── db_query.c
 │   │   └── db_query_latest.c
-│   │
 │   └── server/
 │       ├── tcp_server.c
 │       ├── tcp_server_multi.c
 │       └── udp_server.c
 │
+├── web/
+│   ├── app.py
+│   └── templates/
+│       └── index.html
+│
 ├── .gitignore
 └── README.md
 ```
 
-## 5. 系统通信架构
+## 9. 项目运行说明
 
-系统主要由统一客户端、UDP 服务器、TCP 服务器和 SQLite 数据库组成。
+### 9.1 启动后端服务
 
-### 5.1 TCP 通信流程
+在 CentOS 项目目录中启动对应的 TCP、UDP 服务和 Flask Web 平台。
 
-1. 客户端连接 TCP 服务器。
-2. 客户端发送设备控制指令。
-3. TCP 服务器接收并解析指令。
-4. 服务器更新设备模拟状态。
-5. 服务器将执行结果返回客户端。
+Flask 平台默认监听：
+- 地址：0.0.0.0
+- 端口：5000
 
-TCP 通信端口：8888。
+### 9.2 访问 Web 平台
 
-### 5.2 UDP 通信流程
+在能够访问 CentOS 虚拟机网络的浏览器中打开：
 
-1. 客户端输入宿舍编号、温度和湿度。
-2. 客户端通过 UDP 发送环境数据。
-3. UDP 服务器接收并解析数据。
-4. 服务器检查数据合法性。
-5. 服务器将数据保存到 SQLite 数据库。
-6. UDP 服务器通过 TCP 连接将环境数据转发给 TCP 服务器。
+http://10.139.200.49:5000
 
-UDP 通信端口：8889。
+注意：上述 IP 是当前实验环境中的地址，网络环境改变后可能需要调整。
 
-### 5.3 环境数据格式
+### 9.3 ESP8266 硬件运行
 
-UDP 上传格式：
+将 ESP8266 连接电脑 USB 接口，通过 Arduino IDE 上传程序，并打开串口监视器查看设备连接和传感器运行情况。
 
-```text
-ROOM=101,TEMP=29.8,HUMIDITY=75.0
-```
+## 10. 项目测试情况
 
-UDP 服务器转发给 TCP 服务器的格式：
+目前已完成的测试内容：
 
-```text
-UPDATE_ENV,29.8,75.0
-```
+- ESP8266 成功连接 Wi-Fi。
+- DHT11 温湿度数据采集。
+- ESP8266 通过 UDP 上传环境数据。
+- CentOS UDP 服务接收环境数据。
+- SQLite 保存环境监测记录。
+- Flask Web 页面显示环境监测数据。
+- Web 历史数据查询和统计功能。
+- 网页 LED 开关控制。
+- 风扇控制软件接口与 ESP8266 通信。
 
-## 6. 数据库设计
+## 11. 尚待完善的内容
 
-数据库文件：
+- 完成风扇继电器供电及实际负载测试。
+- 进一步完善设备在线状态检测。
+- 优化异常网络情况下的数据处理。
+- 完善项目测试记录和实验报告。
+- 根据实际硬件测试结果更新接线说明。
 
-```text
-database/dormitory.db
-```
+说明：风扇控制软件接口已实现，但继电器供电及风扇实际负载尚未完成物理验收，不能视为风扇硬件控制已经测试通过。
 
-数据表名称：
+## 12. 安全与版本管理
 
-```text
-environment
-```
+- Wi-Fi 名称和密码保存在本地 `esp8266/secrets.h` 文件中。
+- `secrets.h` 属于本地配置文件，不应提交到 Git 仓库。
+- 仓库中提供 `esp8266/secrets.example.h` 作为配置示例。
+- SQLite 实验数据库文件不应作为源码提交。
+- 每个重要实验阶段完成后，使用 Git 提交代码和实验记录。
+- 提交前检查文件列表，避免上传密码、数据库和临时备份文件。
 
-字段设计：
+## 13. 项目总结
 
-| 字段名称 | 类型 | 说明 |
-|---|---|---|
-| id | INTEGER | 主键，自增编号 |
-| room | INTEGER | 宿舍编号 |
-| temperature | REAL | 温度 |
-| humidity | REAL | 湿度 |
-| created_at | DATETIME | 数据记录时间 |
+本项目实现了基于 ESP8266 的智慧宿舍环境监测与设备控制系统，完成了从硬件数据采集、网络传输、服务器接收、数据库存储到 Web 浏览器展示的基本流程。
 
-主要 SQL 操作：
+项目综合运用了嵌入式开发、C 语言网络编程、TCP/UDP 通信、SQLite 数据库、Python Flask Web 开发及 Git 版本管理等技术。
 
-查询全部历史记录：
-
-```sql
-SELECT id, room, temperature, humidity, created_at
-FROM environment
-ORDER BY id DESC;
-```
-
-查询指定宿舍最新记录：
-
-```sql
-SELECT room, temperature, humidity, created_at
-FROM environment
-WHERE room = ?
-ORDER BY id DESC
-LIMIT 1;
-```
-
-## 7. 程序编译
-
-进入项目根目录：
-
-```bash
-cd /root/projects/smart-dormitory
-```
-
-### 7.1 编译 TCP 服务器
-
-```bash
-gcc -Wall -o src/server/tcp_server_multi src/server/tcp_server_multi.c -pthread
-```
-
-### 7.2 编译 UDP 服务器
-
-```bash
-gcc -Wall -o src/server/udp_server src/server/udp_server.c src/database/db.c -lsqlite3
-```
-
-### 7.3 编译统一客户端
-
-```bash
-gcc -Wall -o client/smart_client client/smart_client.c -lsqlite3
-```
-
-### 7.4 编译数据库查询程序
-
-```bash
-gcc -Wall -o src/database/db_query src/database/db_query.c -lsqlite3
-```
-
-```bash
-gcc -Wall -o src/database/db_query_latest src/database/db_query_latest.c -lsqlite3
-```
-
-## 8. 系统运行步骤
-
-注意：以下程序需要在项目根目录运行，以保证数据库相对路径正确。
-
-### 第一步：启动 TCP 服务器
-
-打开第一个终端：
-
-```bash
-cd /root/projects/smart-dormitory
-./src/server/tcp_server_multi
-```
-
-### 第二步：启动 UDP 服务器
-
-打开第二个终端：
-
-```bash
-cd /root/projects/smart-dormitory
-./src/server/udp_server
-```
-
-### 第三步：启动统一客户端
-
-打开第三个终端：
-
-```bash
-cd /root/projects/smart-dormitory
-./client/smart_client
-```
-
-根据菜单输入数字，即可执行相应功能。
-
-## 9. 功能测试情况
-
-目前已完成以下功能测试：
-
-- [x] TCP 客户端与服务器通信
-- [x] TCP 多客户端并发处理
-- [x] 灯光开启与关闭指令测试
-- [x] 风扇开启与关闭指令测试
-- [x] 设备状态查询测试
-- [x] UDP 环境数据上传测试
-- [x] UDP 数据解析测试
-- [x] UDP 数据转发至 TCP 服务器测试
-- [x] SQLite 数据库初始化测试
-- [x] 温湿度数据保存测试
-- [x] 全部环境历史记录查询测试
-- [x] 指定宿舍最新数据查询测试
-- [x] 统一客户端八项菜单功能测试
-- [x] Git 项目版本提交
-- [x] 项目压缩备份
-
-数据库测试中已成功保存并查询宿舍 101 的 5 条环境记录。
-
-## 10. 当前项目说明与后续扩展
-
-当前设备控制功能通过 TCP 服务器内存状态模拟实现，尚未连接真实灯光和风扇控制硬件。
-
-当前已完成 Linux 网络通信、数据解析、数据库存储及查询等软件功能。
-
-后续可以继续扩展：
-
-1. 接入 ESP8266 Wi-Fi 模块。
-2. 实现真实温湿度传感器数据采集。
-3. 接入继电器，实现灯光和风扇的实际控制。
-4. 增加 Web 或手机端远程管理界面。
-5. 增加用户登录和权限管理。
-
-## 11. 项目备份
-
-项目压缩备份文件：
-
-```text
-/root/projects/smart-dormitory-backup.tar.gz
-```
-
-Git 当前分支：
-
-```text
-master
-```
-
-项目已完成版本提交，并建立 Git 版本管理记录。
-
----
-
-**项目名称：智慧宿舍管理系统**
-
-**开发语言：C**
-
-**运行平台：CentOS 7**
-
-**主要技术：TCP、UDP、Socket、SQLite、Git**
+项目后续将继续完善硬件负载测试、系统稳定性和项目文档。

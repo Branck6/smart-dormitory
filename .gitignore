@@ -62,3 +62,7 @@ tcp_server_multi
 # Runtime databases
 /database/*.db
 /database/*.db-journal
+
+# Additional local backup files
+*.before_*
+*.backup
