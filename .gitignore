@@ -39,7 +39,7 @@ db_init
 db_test
 db_query
 db_query_latest
-[2~# Local backup files
+# Local backup files
 *.bak
 *.bak2
 *.before_db
@@ -58,3 +58,7 @@ web/__pycache__/
 
 # Compiled executable files
 tcp_server_multi
+
+# Runtime databases
+/database/*.db
+/database/*.db-journal
