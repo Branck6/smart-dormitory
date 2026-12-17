@@ -47,3 +47,11 @@ db_query_latest
 # Root-level compiled program
 # /udp_server
 /udp_server
+
+# Python web application
+*.pyc
+web/__pycache__/
+
+# Runtime temporary files
+*.pid
+*.sock
