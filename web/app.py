@@ -144,5 +144,56 @@ def control_light():
         }), 502
 
 
+
+# 网页风扇控制接口
+@app.route("/api/fan", methods=["POST"])
+def control_fan():
+    data = request.get_json(silent=True) or {}
+    action = data.get("action")
+
+    commands = {
+        "on": "FAN_ON\n",
+        "off": "FAN_OFF\n"
+    }
+
+    if action not in commands:
+        return jsonify({
+            "success": False,
+            "message": "无效的操作，请使用 on 或 off"
+        }), 400
+
+    try:
+        with socket.create_connection(
+            (ESP8266_IP, ESP8266_PORT), timeout=5
+        ) as client:
+            client.settimeout(5)
+            client.sendall(commands[action].encode("utf-8"))
+            response = client.recv(1024).decode(
+                "utf-8", errors="replace"
+            ).strip()
+
+        expected = "OK:FAN_ON" if action == "on" else "OK:FAN_OFF"
+
+        if response != expected:
+            return jsonify({
+                "success": False,
+                "message": "ESP8266 未确认执行",
+                "device_response": response
+            }), 502
+
+        return jsonify({
+            "success": True,
+            "action": action,
+            "message": "开启风扇成功" if action == "on" else "关闭风扇成功",
+            "device_response": response
+        })
+
+    except (socket.timeout, OSError) as error:
+        return jsonify({
+            "success": False,
+            "message": "无法连接 ESP8266：" + str(error)
+        }), 502
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)

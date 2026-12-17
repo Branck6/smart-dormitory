@@ -14,6 +14,9 @@ const unsigned int tcpPort = 8890;
 #define DHTPIN 4
 #define DHTTYPE DHT11
 #define LED_PIN 14
+#define FAN_RELAY_PIN 12
+#define FAN_ON_LEVEL LOW
+#define FAN_OFF_LEVEL HIGH
 
 DHT dht(DHTPIN, DHTTYPE);
 
@@ -28,6 +31,10 @@ void setup() {
 
     pinMode(LED_PIN, OUTPUT);
     digitalWrite(LED_PIN, LOW);
+
+    // 风扇继电器初始化为关闭状态
+    pinMode(FAN_RELAY_PIN, OUTPUT);
+    digitalWrite(FAN_RELAY_PIN, FAN_OFF_LEVEL);
 
     dht.begin();
 
@@ -79,6 +86,16 @@ void handleControl() {
         digitalWrite(LED_PIN, LOW);
         client.println("OK:LIGHT_OFF");
         Serial.println("LED OFF");
+    }
+    else if (command == "FAN_ON") {
+        digitalWrite(FAN_RELAY_PIN, FAN_ON_LEVEL);
+        client.println("OK:FAN_ON");
+        Serial.println("FAN RELAY ON");
+    }
+    else if (command == "FAN_OFF") {
+        digitalWrite(FAN_RELAY_PIN, FAN_OFF_LEVEL);
+        client.println("OK:FAN_OFF");
+        Serial.println("FAN RELAY OFF");
     }
     else {
         client.println("ERROR:UNKNOWN_COMMAND");
