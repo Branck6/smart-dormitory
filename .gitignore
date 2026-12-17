@@ -55,3 +55,6 @@ web/__pycache__/
 # Runtime temporary files
 *.pid
 *.sock
+
+# Compiled executable files
+tcp_server_multi
