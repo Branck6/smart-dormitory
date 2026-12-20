@@ -10,7 +10,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(BASE_DIR, "database", "dormitory.db")
 
 # ESP8266 硬件控制地址
-ESP8266_IP = "10.139.200.202"
+ESP8266_IP = "10.51.105.202"
 ESP8266_PORT = 8890
 
 
